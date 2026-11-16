@@ -5,10 +5,11 @@
 #
 # HOW TO ENABLE:
 #   1. Replace the example addresses in restricted-areas-maps.nginx with your own.
-#   2. If the TYPO3 backend entry point is not /typo3, adjust the map there.
+#   2. Check that the backend path in the map there matches BE.entryPoint
+#      (the installer writes the path chosen during installation).
 #   3. Uncomment the include in /etc/nginx/sites-available/typo3.nginx.
 #   4. nginx -t && systemctl reload nginx
-#   5. Check from a network outside the allowlist: /typo3 and /?__typo3_install
+#   5. Check from a network outside the allowlist: the backend path and /?__typo3_install
 #      answer 404, the frontend answers 200.
 #
 # A server-level "if … return" runs before any location is chosen, so it covers

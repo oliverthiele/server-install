@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Ask for the TYPO3 backend path (`BE.entryPoint`, TYPO3 v13+, default `/typo3`). It is saved for a resumed run,
+  written to `additional.php` when it differs from the default, and used by `exploit-filter.nginx`,
+  `restricted-areas-maps.nginx`, the fail2ban filter `nginx-4xx` and the backend URL in the installation summary.
+  Before, all of them assumed `/typo3`, and a site with another backend path had to be adjusted by hand in each place
+
+### Fixed
+
+- `exploit-filter.nginx`: the rule against absolute URLs in query parameters (`xyz=https://…`) closed the connection
+  (444) when the TYPO3 backend saved a record with an absolute `returnUrl`, e.g. file metadata edited from the file
+  list. Behind Cloudflare this shows as error 520. The backend path is now exempt; the rule still applies to every
+  other path. The exemption checks `$request_uri`, because the internal redirect to `/index.php` runs the server rules
+  a second time with `$uri = /index.php`
+- The fail2ban filter `nginx-4xx` matched every path that starts with `/typo3` as backend, including `/typo3temp/`;
+  it now requires the backend path to end at `/`, `?` or a space
+
 ## [1.6.0] — 2026-11-03
 
 ### Added

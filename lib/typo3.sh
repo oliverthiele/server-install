@@ -416,6 +416,20 @@ if ($installToolPassword) {
 }
 EOPHP
 
+  # Backend path chosen during installation (TYPO3 v13+). Only written when it
+  # differs from the TYPO3 default /typo3.
+  if [[ "${backendPath:-/typo3}" != '/typo3' ]]; then
+    cat >>"${pathAdditionalSettings}" <<EOPHP
+
+/**
+ * TYPO3 backend path, chosen during installation.
+ * nginx (exploit-filter.nginx, restricted-areas-maps.nginx) and fail2ban
+ * (filter nginx-4xx) match on this path — change them together with it.
+ */
+\$GLOBALS['TYPO3_CONF_VARS']['BE']['entryPoint'] = '${backendPath}';
+EOPHP
+  fi
+
   # Set ownership of settings
   chown www-data:www-data "${pathAdditionalSettings}"
   chmod 660 "${pathAdditionalSettings}"

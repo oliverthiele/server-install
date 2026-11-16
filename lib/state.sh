@@ -40,6 +40,7 @@ saveConfig() {
     _configLine TYPO3_VERSION             "${typo3Version}"
     _configLine TYPO3_MAJOR_VERSION       "${typo3MajorVersion}"
     _configLine TYPO3_CLI_NAME            "${typo3CliName}"
+    _configLine BACKEND_PATH              "${backendPath:-/typo3}"
     echo ""
     echo "# Paths"
     _configLine WWW_ROOT                  "${wwwRoot}"
@@ -93,6 +94,8 @@ loadConfig() {
     typo3Version="${TYPO3_VERSION}"
     typo3MajorVersion="${TYPO3_MAJOR_VERSION}"
     typo3CliName="${TYPO3_CLI_NAME}"
+    # Older config files predate BACKEND_PATH — they were installed with /typo3
+    backendPath="${BACKEND_PATH:-/typo3}"
 
     # Re-source TYPO3 requirements so PHP version constraints are available after resume
     local requirementsFile
@@ -135,7 +138,7 @@ loadConfig() {
     nodeVersion="${NODE_VERSION:-24}"
 
     # Export variables for use in other scripts
-    export ubuntuVersion phpVersion requiresPhpPpa typo3Version typo3MajorVersion typo3CliName
+    export ubuntuVersion phpVersion requiresPhpPpa typo3Version typo3MajorVersion typo3CliName backendPath
     export wwwRoot composerDirectory typo3PublicDirectory
     export pathSettings pathAdditionalSettings
     export serverDomain adminEmail adminRealName botFilterMode systemPass
