@@ -28,9 +28,9 @@ geo $restricted_area_allowed {
     2001:db8::/32               1;    # IPv6 range
 }
 
-# TYPO3 backend path. /typo3 is the default; if
-# $GLOBALS['TYPO3_CONF_VARS']['BE']['entryPoint'] is changed (e.g. /backend),
-# add or replace the pattern here.
+# TYPO3 backend path. The installer writes the path chosen during installation
+# here (TYPO3 default: /typo3). If $GLOBALS['TYPO3_CONF_VARS']['BE']['entryPoint']
+# changes later, change it here and in exploit-filter.nginx as well.
 map $uri $restricted_is_backend {
     default                     0;
     ~^/typo3(/|$)               1;

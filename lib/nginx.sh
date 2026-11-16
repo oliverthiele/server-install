@@ -109,6 +109,28 @@ EOF
   fi
 }
 
+# The snippets in config/nginx/snippets/ carry the TYPO3 default backend path
+# /typo3. Two of them match on it: exploit-filter.nginx exempts the backend from
+# the absolute-URL rule, restricted-areas-maps.nginx puts it behind the IP
+# allowlist. Both get the path chosen during installation.
+writeBackendPathIntoSnippets() {
+  local snippetDirectory="${1:-/etc/nginx/snippets}"
+  local path="${backendPath:-/typo3}"
+
+  # config.sh only accepts one segment of [a-z0-9_-] — safe for sed and the nginx regex
+  [[ "${path}" =~ ^/[a-z0-9_-]+$ ]] || die "Invalid backend path '${path}' — cannot write it into the nginx snippets"
+
+  sed -i "s#\"^/typo3/\"#\"^${path}/\"#" "${snippetDirectory}/exploit-filter.nginx"
+  sed -i "s#~^/typo3(#~^${path}(#" "${snippetDirectory}/restricted-areas-maps.nginx"
+
+  grep -qF "\"^${path}/\"" "${snippetDirectory}/exploit-filter.nginx" \
+    || die "Backend path not found in ${snippetDirectory}/exploit-filter.nginx after replacement"
+  grep -qF "~^${path}(" "${snippetDirectory}/restricted-areas-maps.nginx" \
+    || die "Backend path not found in ${snippetDirectory}/restricted-areas-maps.nginx after replacement"
+
+  echo "INFO Backend path ${path} written into exploit-filter.nginx and restricted-areas-maps.nginx"
+}
+
 writeRateLimitingLoginSnippet() {
   local targetFile="/etc/nginx/snippets/rate-limiting-login.nginx"
 
@@ -345,6 +367,9 @@ EOL
   local scriptDirectoryNginx
   scriptDirectoryNginx="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
   cp -f "${scriptDirectoryNginx}/config/nginx/snippets/"*.nginx /etc/nginx/snippets/
+
+  # Replace the default backend path /typo3 with the one chosen during installation
+  writeBackendPathIntoSnippets
 
   # Write version-specific TYPO3 rewrite snippet
   writeTypo3RewriteSnippet

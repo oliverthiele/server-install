@@ -107,10 +107,15 @@ chmod +x install.sh
 sudo ./install.sh
 ```
 
-The installer runs interactively and asks for: TYPO3 version, PHP version, domain, admin email, bot filter mode,
-BasicAuth, frontend login (paths for rate limiting + fail2ban, skippable), static fail2ban IP allowlist, and Node.js
-version (24 or 22). At the end it optionally runs
+The installer runs interactively and asks for: TYPO3 version, PHP version, domain, backend path (TYPO3 v13+), admin
+email, bot filter mode, BasicAuth, frontend login (paths for rate limiting + fail2ban, skippable), static fail2ban IP
+allowlist, and Node.js version (24 or 22). At the end it optionally runs
 `bin/tune-server.sh`, `bin/harden-ssh.sh`, `bin/setup-deploy-user.sh`, and `bin/backup-database.sh --install-cron`.
+
+The backend path (`BE.entryPoint`, default `/typo3`) is written to `config/system/additional.php` and into every place
+that matches on it: `exploit-filter.nginx` (absolute URLs in backend parameters are allowed),
+`restricted-areas-maps.nginx` (backend IP allowlist) and the fail2ban filter `nginx-4xx` (backend requests are not
+counted). Changing the path later means changing all four.
 
 ## Project Structure
 
@@ -410,9 +415,9 @@ get a 404. The restriction is installed but **disabled by default**:
 - `snippets/restricted-areas.nginx` holds a single server-level `if (…) { return 404; }`. Its include in `typo3.nginx`
   is commented out.
 
-To enable: replace the example addresses, adjust the backend path if `BE.entryPoint` is not `/typo3`, uncomment the
-include in `/etc/nginx/sites-available/typo3.nginx`, then `nginx -t && systemctl reload nginx`. Check from a network
-outside the allowlist that `/typo3` and `/?__typo3_install` answer 404 while the frontend answers 200.
+To enable: replace the example addresses, uncomment the include in `/etc/nginx/sites-available/typo3.nginx`, then
+`nginx -t && systemctl reload nginx`. The backend path in the map is the one chosen during installation. Check from a
+network outside the allowlist that the backend path and `/?__typo3_install` answer 404 while the frontend answers 200.
 
 Covered are the backend path **and** the install tool through the frontend entry point (`/?__typo3_install`), which a
 location on `/typo3/` alone does not reach. Because the check runs before any location is chosen, the snippet needs no
