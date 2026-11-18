@@ -181,10 +181,12 @@ failregex = ^<HOST> \S+ \S+ \[[^\]]*\] "[^"]+" (?:403|429) \d+
 
 # TYPO3 backend requests are never counted: an open backend tab with an expired
 # session keeps polling via ajax and produces repeated 403s — banning the editor
-# working in /typo3 is worse than missing a scanner hit on it (login brute force
-# is handled by TYPO3's own lockout and optionally restricted-areas.nginx).
-ignoreregex = ^\S+ \S+ \S+ \[[^\]]*\] "[A-Z]+ /typo3
+# working in the backend is worse than missing a scanner hit on it (login brute
+# force is handled by TYPO3's own lockout and optionally restricted-areas.nginx).
+# The path is the backend path chosen during installation (BE.entryPoint).
 EOF
+  printf 'ignoreregex = ^\\S+ \\S+ \\S+ \\[[^\\]]*\\] "[A-Z]+ %s(?:/|\\?|\\s)\n' "${backendPath:-/typo3}" \
+    >> /etc/fail2ban/filter.d/nginx-4xx.conf
 
   # 429 Too Many Requests — triggered by nginx rate limiting (limit_req_status 429)
   cat > /etc/fail2ban/filter.d/nginx-login-ratelimit.conf <<'EOF'

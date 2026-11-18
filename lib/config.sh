@@ -68,6 +68,33 @@ setVariables() {
   fi
   echo ""
 
+  # TYPO3 backend path (BE.entryPoint, configurable since TYPO3 v13)
+  echo "---------------------------------------"
+  if [ "${typo3MajorVersion}" -ge 13 ]; then
+    echo "TYPO3 backend path (BE.entryPoint). /typo3 is the TYPO3 default; another"
+    echo "path keeps the backend off the URL every scanner tries first."
+    echo "The nginx filters, the backend IP allowlist and fail2ban are written for"
+    echo "this path — a later change has to be made in all of them."
+    while true; do
+      read -rp 'Backend path [/typo3]: ' input
+      backendPath="/${input#/}"
+      backendPath="${backendPath%/}"
+      backendPath="${backendPath:-/typo3}"
+      if [[ ! "${backendPath}" =~ ^/[a-z0-9_-]+$ ]]; then
+        echo "Invalid path: one segment of lowercase letters, digits, - and _ (e.g. /backend)."
+      elif [[ "${backendPath}" =~ ^/(fileadmin|typo3conf|typo3temp|uploads|_assets)$ ]]; then
+        echo "${backendPath} is used by TYPO3 itself — choose another path."
+      else
+        break
+      fi
+    done
+  else
+    backendPath='/typo3'
+    echo "TYPO3 v12: the backend path is fixed to /typo3."
+  fi
+  echo "Backend path: ${backendPath}"
+  echo ""
+
   # Administrator Email
   echo "---------------------------------------"
   read -rp 'Enter administrator email (for Certbot and TYPO3 backend user): ' adminEmail
@@ -214,7 +241,7 @@ setVariables() {
   # Export variables for use in other modules
   export wwwRoot composerDirectory typo3PublicDirectory
   export typo3CliName pathSettings pathAdditionalSettings systemPass
-  export serverDomain adminEmail adminRealName botFilterMode
+  export serverDomain backendPath adminEmail adminRealName botFilterMode
   export enableBasicAuth basicAuthUser basicAuthPassword
   export hasFrontendLogin typo3LoginPathDE typo3LoginPathEN fail2banIgnoreIp
   export nodeVersion

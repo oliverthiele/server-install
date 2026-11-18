@@ -70,7 +70,7 @@ finish() {
 ## TYPO3
     Version:        ${typo3Version}
     Path:           ${composerDirectory}
-    Backend:        ${baseUrl}/typo3
+    Backend:        ${baseUrl}${backendPath:-/typo3}
     Admin user:     typo3-admin
     Admin password: ${systemPass}
 
@@ -137,7 +137,7 @@ printNextSteps() {
   echo -e "${COLOR_GREEN}${COLOR_BOLD}        INSTALLATION COMPLETE${COLOR_NC}"
   echo -e "${COLOR_CYAN}${COLOR_BOLD}=======================================${COLOR_NC}"
   echo ""
-  echo -e "TYPO3 Backend: ${COLOR_BOLD}${baseUrl}/typo3${COLOR_NC}"
+  echo -e "TYPO3 Backend: ${COLOR_BOLD}${baseUrl}${backendPath:-/typo3}${COLOR_NC}"
   echo ""
   echo    "Admin user:     typo3-admin"
   echo -e "Admin password: ${COLOR_BOLD}${systemPass}${COLOR_NC}"
