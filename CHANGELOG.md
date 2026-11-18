@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] — 2026-11-18
+
 ### Added
 
 - Ask for the TYPO3 backend path (`BE.entryPoint`, TYPO3 v13+, default `/typo3`). It is saved for a resumed run,
@@ -407,6 +409,7 @@ in a single script run.
 - Colorized "INSTALLATION COMPLETE" summary with all credentials and numbered next steps
 - ShellCheck CI workflow (GitHub Actions)
 
+[1.7.0]: https://github.com/oliverthiele/server-install/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/oliverthiele/server-install/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/oliverthiele/server-install/compare/v1.4.2...v1.5.0
 [1.4.2]: https://github.com/oliverthiele/server-install/compare/v1.4.1...v1.4.2
