@@ -108,8 +108,8 @@ sudo ./install.sh
 ```
 
 The installer runs interactively and asks for: TYPO3 version, PHP version, domain, backend path (TYPO3 v13+), admin
-email, bot filter mode, BasicAuth, frontend login (paths for rate limiting + fail2ban, skippable), static fail2ban IP
-allowlist, and Node.js version (24 or 22). At the end it optionally runs
+email, bot filter mode, BasicAuth, frontend login (one path per site language for rate limiting + fail2ban,
+skippable), static fail2ban IP allowlist, and Node.js version (24 or 22). At the end it optionally runs
 `bin/tune-server.sh`, `bin/harden-ssh.sh`, `bin/setup-deploy-user.sh`, and `bin/backup-database.sh --install-cron`.
 
 The backend path (`BE.entryPoint`, default `/typo3`) is written to `config/system/additional.php` and into every place
@@ -536,10 +536,16 @@ connection to a new host asks to confirm its host key (normal SSH TOFU behaviour
 Installed and enabled during installation. All nginx jails ban on ports `http,https` only — a web attack never locks an
 IP out of SSH. The installer asks for **static** `ignoreip` entries (company office with fixed IP, or a VPN server
 admins connect through) — never add dynamic home/mobile IPs, as stale entries whitelist strangers once the provider
-reassigns them. Entries can be added later in `/etc/fail2ban/jail.local` + `systemctl reload fail2ban`.
+reassigns them. Entries are separated by spaces or commas; each one is an IPv4/IPv6 address, optionally in CIDR
+notation (`203.0.113.10/32` is the same single address as `203.0.113.10`, `2001:db8:1:2::/64` covers the whole
+/64). Invalid entries are asked for again, ranges larger than IPv4 `/24` or IPv6 `/64` need a confirmation. Entries
+can be added later in `/etc/fail2ban/jail.local` + `systemctl reload fail2ban`.
 
 The `typo3-fe-login` jail and the login rate limiting are only configured when the installer question "Will this site
-have a frontend login?" is answered with yes; otherwise a placeholder snippet documents how to enable both later.
+have a frontend login?" is answered with yes; otherwise a placeholder snippet documents how to enable both later. The
+installer then asks for the login paths of all site languages, separated by spaces or commas. Each path matches as a
+prefix (`/en/login/` also covers `/en/login/reset/`) and is escaped as a literal in the nginx location and the
+fail2ban filter.
 
 | Jail                    | Watches                                        | maxretry | bantime |
 |-------------------------|------------------------------------------------|----------|---------|

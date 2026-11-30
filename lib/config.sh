@@ -190,18 +190,30 @@ setVariables() {
   read -rp "Will this site have a frontend login? [y/N]: " loginOption
   if [[ "${loginOption}" =~ ^([yY][eE][sS]|[yY])$ ]]; then
     hasFrontendLogin='true'
-    echo "Enter the URL paths for the login pages of your TYPO3 site."
-    read -rp "Login path DE [/anmeldung/]: " input
-    typo3LoginPathDE=${input:-/anmeldung/}
+    echo "Enter the URL paths of all login pages — one per site language —"
+    echo "separated by spaces or commas, e.g. /anmeldung/, /en/login/, /fr/connexion/"
+    echo "Each path matches as a prefix: /en/login/ also covers /en/login/reset/."
+    local loginPath invalidLoginPaths
+    while true; do
+      read -rp "Login paths [/anmeldung/ /en/login/]: " input
+      typo3LoginPaths=$(normalizeList "${input}")
+      # Also covers input that consists of separators only
+      typo3LoginPaths=${typo3LoginPaths:-/anmeldung/ /en/login/}
+      invalidLoginPaths=''
+      for loginPath in ${typo3LoginPaths}; do
+        isValidLoginPath "${loginPath}" || invalidLoginPaths="${invalidLoginPaths} ${loginPath}"
+      done
+      if [[ -z "${invalidLoginPaths}" ]]; then
+        break
+      fi
+      warn "Invalid login path(s):${invalidLoginPaths}"
+      warn "  A path starts with / (not / alone) and contains only letters, digits and . _ ~ / -"
+    done
 
-    read -rp "Login path EN [/en/login/]: " input
-    typo3LoginPathEN=${input:-/en/login/}
-
-    echo "Login paths: ${typo3LoginPathDE} (DE), ${typo3LoginPathEN} (EN)"
+    echo "Login paths: ${typo3LoginPaths}"
   else
     hasFrontendLogin='false'
-    typo3LoginPathDE=''
-    typo3LoginPathEN=''
+    typo3LoginPaths=''
     echo "No frontend login — login rate limiting and typo3-fe-login jail are skipped."
   fi
   echo ""
@@ -231,8 +243,35 @@ setVariables() {
   echo "Do NOT add dynamic home/mobile IPs — once the provider reassigns them,"
   echo "a stale entry whitelists a stranger. If you have neither, leave empty;"
   echo "add later in /etc/fail2ban/jail.local (ignoreip) + 'systemctl reload fail2ban'."
-  read -rp "Static ignoreip entries (space-separated, Enter to skip): " input
-  fail2banIgnoreIp=${input:-}
+  echo "Format: a single address (203.0.113.10 or 203.0.113.10/32, 2001:db8::10)"
+  echo "or a network in CIDR notation (2001:db8:1:2::/64 — the whole /64)."
+  local ignoreIpEntry ignoreIpStatus invalidIgnoreIps broadIgnoreIps broadOption
+  while true; do
+    read -rp "Static ignoreip entries (space- or comma-separated, Enter to skip): " input
+    fail2banIgnoreIp=$(normalizeList "${input:-}")
+    invalidIgnoreIps=''
+    broadIgnoreIps=''
+    for ignoreIpEntry in ${fail2banIgnoreIp}; do
+      ignoreIpStatus=0
+      validateIgnoreIpEntry "${ignoreIpEntry}" || ignoreIpStatus=$?
+      if (( ignoreIpStatus == 1 )); then
+        invalidIgnoreIps="${invalidIgnoreIps} ${ignoreIpEntry}"
+      elif (( ignoreIpStatus == 2 )); then
+        broadIgnoreIps="${broadIgnoreIps} ${ignoreIpEntry}"
+      fi
+    done
+    if [[ -n "${invalidIgnoreIps}" ]]; then
+      warn "Not an IPv4/IPv6 address or CIDR range:${invalidIgnoreIps}"
+      continue
+    fi
+    if [[ -n "${broadIgnoreIps}" ]]; then
+      warn "Broad range(s), larger than IPv4 /24 or IPv6 /64:${broadIgnoreIps}"
+      warn "  Every address in such a range is never banned."
+      read -rp "Use these entries anyway? [y/N]: " broadOption
+      [[ "${broadOption}" =~ ^([yY][eE][sS]|[yY])$ ]] || continue
+    fi
+    break
+  done
   if [[ -n "${fail2banIgnoreIp}" ]]; then
     echo "fail2ban ignoreip: 127.0.0.1/8 ::1 ${fail2banIgnoreIp}"
   fi
@@ -243,6 +282,6 @@ setVariables() {
   export typo3CliName pathSettings pathAdditionalSettings systemPass
   export serverDomain backendPath adminEmail adminRealName botFilterMode
   export enableBasicAuth basicAuthUser basicAuthPassword
-  export hasFrontendLogin typo3LoginPathDE typo3LoginPathEN fail2banIgnoreIp
+  export hasFrontendLogin typo3LoginPaths fail2banIgnoreIp
   export nodeVersion
 }
