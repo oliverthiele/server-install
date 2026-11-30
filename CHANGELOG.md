@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Frontend login: the installer asks for any number of login paths (one per site language, separated by spaces or
+  commas) instead of exactly one German and one English path. They are saved as `TYPO3_LOGIN_PATHS`; a config file
+  with the former `TYPO3_LOGIN_PATH_DE`/`_EN` is still read on resume. The fail2ban positive-control test checks
+  every path
+- fail2ban `ignoreip`: entries may be separated by commas as well as spaces. Each entry is checked as an IPv4/IPv6
+  address with an optional CIDR prefix and asked for again when invalid; ranges larger than IPv4 `/24` or IPv6 `/64`
+  need a confirmation
+
+### Fixed
+
+- Login paths were inserted unescaped into the nginx location regex and the fail2ban `failregex`: a `.` matched any
+  character, and characters such as `?` or `(` broke the regex. Paths are now restricted to letters, digits and
+  `. _ ~ / -`, escaped as literals, and a bare `/` (which would rate-limit the whole site) is rejected
+
 ## [1.7.0] — 2026-11-18
 
 ### Added

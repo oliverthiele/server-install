@@ -157,18 +157,20 @@ EOF
 
   echo "INFO Writing rate-limiting login snippet"
 
-  [ -z "${typo3LoginPathDE}" ] && die "typo3LoginPathDE is not set — cannot write rate-limiting-login.nginx"
-  [ -z "${typo3LoginPathEN}" ] && die "typo3LoginPathEN is not set — cannot write rate-limiting-login.nginx"
-  [ -z "${phpVersion}" ]       && die "phpVersion is not set — cannot write rate-limiting-login.nginx"
+  [ -z "${typo3LoginPaths}" ] && die "typo3LoginPaths is not set — cannot write rate-limiting-login.nginx"
+  [ -z "${phpVersion}" ]      && die "phpVersion is not set — cannot write rate-limiting-login.nginx"
+
+  local loginPathsAlternation
+  loginPathsAlternation=$(loginPathsRegexAlternation "${typo3LoginPaths}")
 
   cat > "${targetFile}" <<EOF
 # TYPO3 login rate limiting — generated during installation
-# Paths: ${typo3LoginPathDE} (DE) and ${typo3LoginPathEN} (EN)
+# Paths: ${typo3LoginPaths}
 # Overwritten on each install run — do not edit manually.
 
-# Applies rate limiting to TYPO3 frontend login paths.
+# Applies rate limiting to TYPO3 frontend login paths (prefix match).
 # Exceeding the zone rate (see rate-limiting-zones.nginx) returns 429.
-location ~ ^(${typo3LoginPathDE}|${typo3LoginPathEN}) {
+location ~ ^(${loginPathsAlternation}) {
     limit_req zone=typo3_login burst=2 nodelay;
     try_files \$uri \$uri/ /index.php\$is_args\$args;
 }

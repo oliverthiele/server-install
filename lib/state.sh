@@ -71,8 +71,7 @@ saveConfig() {
     echo ""
     echo "# fail2ban / rate limiting"
     _configLine HAS_FRONTEND_LOGIN        "${hasFrontendLogin:-true}"
-    _configLine TYPO3_LOGIN_PATH_DE       "${typo3LoginPathDE:-}"
-    _configLine TYPO3_LOGIN_PATH_EN       "${typo3LoginPathEN:-}"
+    _configLine TYPO3_LOGIN_PATHS         "${typo3LoginPaths:-}"
     _configLine FAIL2BAN_IGNOREIP         "${fail2banIgnoreIp:-}"
     echo ""
     echo "# Node.js (frontend builds via nvm)"
@@ -126,13 +125,13 @@ loadConfig() {
     redisPassword="${REDIS_PASS}"
     # Older config files predate HAS_FRONTEND_LOGIN and always had login paths —
     # default to true with the old path defaults so a resume behaves as before.
+    # Before TYPO3_LOGIN_PATHS, exactly two paths were stored as TYPO3_LOGIN_PATH_DE/_EN.
     hasFrontendLogin="${HAS_FRONTEND_LOGIN:-true}"
     if [[ "${hasFrontendLogin}" == 'true' ]]; then
-      typo3LoginPathDE="${TYPO3_LOGIN_PATH_DE:-/anmeldung/}"
-      typo3LoginPathEN="${TYPO3_LOGIN_PATH_EN:-/en/login/}"
+      typo3LoginPaths="${TYPO3_LOGIN_PATHS:-${TYPO3_LOGIN_PATH_DE:-/anmeldung/} ${TYPO3_LOGIN_PATH_EN:-/en/login/}}"
+      typo3LoginPaths=$(normalizeList "${typo3LoginPaths}")
     else
-      typo3LoginPathDE=''
-      typo3LoginPathEN=''
+      typo3LoginPaths=''
     fi
     fail2banIgnoreIp="${FAIL2BAN_IGNOREIP:-}"
     nodeVersion="${NODE_VERSION:-24}"
@@ -144,7 +143,7 @@ loadConfig() {
     export serverDomain adminEmail adminRealName botFilterMode systemPass
     export enableBasicAuth basicAuthUser basicAuthPassword
     export databaseUser databasePassword databaseName databaseHost encryptionKey redisPassword
-    export hasFrontendLogin typo3LoginPathDE typo3LoginPathEN fail2banIgnoreIp
+    export hasFrontendLogin typo3LoginPaths fail2banIgnoreIp
     export nodeVersion
 
     # Also export path to php.ini for PHP configuration

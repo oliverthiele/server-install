@@ -99,7 +99,7 @@ EOF
 
   # typo3-fe-login jail only when a frontend login was configured —
   # without login paths the filter would have an empty failregex.
-  if [[ "${hasFrontendLogin:-true}" == 'true' && -n "${typo3LoginPathDE:-}" ]]; then
+  if [[ "${hasFrontendLogin:-true}" == 'true' && -n "${typo3LoginPaths:-}" ]]; then
     cat >> /etc/fail2ban/jail.local <<EOF
 
 [typo3-fe-login]
@@ -202,16 +202,19 @@ EOF
   # Only status 200 (login form shown again) and 403 count as failures.
   # A successful TYPO3 login redirects with 302/303, so users who log in
   # several times in quick succession are never counted towards a ban.
-  if [[ "${hasFrontendLogin:-true}" != 'true' || -z "${typo3LoginPathDE:-}" ]]; then
+  if [[ "${hasFrontendLogin:-true}" != 'true' || -z "${typo3LoginPaths:-}" ]]; then
     return 0
   fi
+
+  local loginPathsAlternation
+  loginPathsAlternation=$(loginPathsRegexAlternation "${typo3LoginPaths}")
 
   cat > /etc/fail2ban/filter.d/typo3-fe-login.conf <<EOF
 [Definition]
 # Detect repeated POST requests to TYPO3 frontend login paths.
-# Paths configured during installation: ${typo3LoginPathDE} (DE) and ${typo3LoginPathEN} (EN)
+# Paths configured during installation: ${typo3LoginPaths}
 # Status filter: 200/403 = failed attempt, 30x redirect = successful login (not counted).
-failregex = ^<HOST> \S+ \S+ \[[^\]]*\] "POST (?:${typo3LoginPathDE}|${typo3LoginPathEN})[^"]*" (?:200|403) \d+
+failregex = ^<HOST> \S+ \S+ \[[^\]]*\] "POST (?:${loginPathsAlternation})[^"]*" (?:200|403) \d+
 
 ignoreregex =
 EOF
@@ -231,22 +234,33 @@ _testFail2banFilters() {
 203.0.113.5 - - [10/Jul/2026:14:00:01 +0000] "GET /wp-login.php HTTP/1.1" 404 99
 203.0.113.5 - - [10/Jul/2026:14:00:02 +0000] "GET /admin/secret HTTP/1.1" 403 99
 203.0.113.5 - - [10/Jul/2026:14:00:03 +0000] "GET /some-page HTTP/1.1" 429 99
-203.0.113.5 - - [10/Jul/2026:14:00:04 +0000] "POST ${typo3LoginPathDE} HTTP/1.1" 200 5000
 EOF
 
   local filterNames=(nginx-sqli-lfi nginx-recon-probe nginx-4xx nginx-login-ratelimit)
-  if [[ "${hasFrontendLogin:-true}" == 'true' && -n "${typo3LoginPathDE:-}" ]]; then
+  local loginPath loginPathCount=0
+  if [[ "${hasFrontendLogin:-true}" == 'true' && -n "${typo3LoginPaths:-}" ]]; then
     filterNames+=(typo3-fe-login)
+    # One failed login per configured path — each path must be matched
+    for loginPath in ${typo3LoginPaths}; do
+      echo "203.0.113.5 - - [10/Jul/2026:14:00:04 +0000] \"POST ${loginPath} HTTP/1.1\" 200 5000" >> "${sampleLog}"
+      loginPathCount=$((loginPathCount + 1))
+    done
   fi
 
-  local filterName
+  local filterName matchedLines expectedMatches
   for filterName in "${filterNames[@]}"; do
-    if fail2ban-regex "${sampleLog}" "/etc/fail2ban/filter.d/${filterName}.conf" 2>/dev/null \
-        | grep -qE "^Lines: [0-9]+ lines, [0-9]+ ignored, [1-9][0-9]* matched"; then
+    expectedMatches=1
+    [[ "${filterName}" == 'typo3-fe-login' ]] && expectedMatches=${loginPathCount}
+    matchedLines=$(fail2ban-regex "${sampleLog}" "/etc/fail2ban/filter.d/${filterName}.conf" 2>/dev/null \
+      | sed -nE 's/^Lines: [0-9]+ lines, [0-9]+ ignored, ([0-9]+) matched.*/\1/p')
+    if (( ${matchedLines:-0} >= expectedMatches )); then
       echo "INFO fail2ban filter OK: ${filterName}"
-    else
+    elif (( ${matchedLines:-0} == 0 )); then
       warn "fail2ban filter matched NOTHING in the positive-control test: ${filterName}"
       warn "  → check /etc/fail2ban/filter.d/${filterName}.conf — the jail is not protecting anything"
+    else
+      warn "fail2ban filter matched ${matchedLines} of ${expectedMatches} sample lines: ${filterName}"
+      warn "  → check /etc/fail2ban/filter.d/${filterName}.conf — some login paths are not protected"
     fi
   done
 
