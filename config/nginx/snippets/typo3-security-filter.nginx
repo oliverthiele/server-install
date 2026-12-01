@@ -14,8 +14,11 @@ if ($request_uri ~* "(^|/)(wp-admin|wp-content|wp-includes)(/|\?|$)|(^|/)(wp-log
     return 444;
 }
 
-# Block direct access to TYPO3 extension source/private directories
-if ($request_uri ~* "/Private/") {
+# Block direct access to TYPO3 extension source/private directories.
+# Matches the path only, not the query string: the TYPO3 form editor passes
+# formPersistenceIdentifier=EXT:my_extension/Resources/Private/Forms/... with
+# unencoded slashes.
+if ($request_uri ~* "^[^?]*/Private/") {
     return 444;
 }
 

@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Login paths were inserted unescaped into the nginx location regex and the fail2ban `failregex`: a `.` matched any
   character, and characters such as `?` or `(` broke the regex. Paths are now restricted to letters, digits and
   `. _ ~ / -`, escaped as literals, and a bare `/` (which would rate-limit the whole site) is rejected
+- `typo3-security-filter.nginx`: the rule against `/Private/` also matched the query string and closed the connection
+  (444) when the TYPO3 form editor opened a form stored in an extension
+  (`formPersistenceIdentifier=EXT:my_extension/Resources/Private/Forms/…`). Behind Cloudflare this shows as error 520.
+  The rule now checks the path only
 
 ## [1.7.0] — 2026-11-18
 
