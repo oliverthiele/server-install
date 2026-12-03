@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (444) when the TYPO3 form editor opened a form stored in an extension
   (`formPersistenceIdentifier=EXT:my_extension/Resources/Private/Forms/…`). Behind Cloudflare this shows as error 520.
   The rule now checks the path only
+- `bot-filter.nginx`: the empty User-Agent rule also closed requests the server sends to its own site (444). PDF
+  libraries such as mPDF fetch images over HTTP without a User-Agent, so generated PDFs came out without images.
+  Requests from `127.0.0.1` and `::1` are no longer blocked by the bot policy. Open `bin/bot-policy` and apply once
+  to regenerate the snippet
 
 ## [1.7.0] — 2026-11-18
 
