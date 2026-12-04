@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] — 2026-12-04
+
+### Changed
+
+- Frontend login: the installer asks for any number of login paths (one per site language, separated by spaces or
+  commas) instead of exactly one German and one English path. They are saved as `TYPO3_LOGIN_PATHS`; a config file
+  with the former `TYPO3_LOGIN_PATH_DE`/`_EN` is still read on resume. The fail2ban positive-control test checks
+  every path
+- fail2ban `ignoreip`: entries may be separated by commas as well as spaces. Each entry is checked as an IPv4/IPv6
+  address with an optional CIDR prefix and asked for again when invalid; ranges larger than IPv4 `/24` or IPv6 `/64`
+  need a confirmation
+
+### Fixed
+
+- Login paths were inserted unescaped into the nginx location regex and the fail2ban `failregex`: a `.` matched any
+  character, and characters such as `?` or `(` broke the regex. Paths are now restricted to letters, digits and
+  `. _ ~ / -`, escaped as literals, and a bare `/` (which would rate-limit the whole site) is rejected
+- `typo3-security-filter.nginx`: the rule against `/Private/` also matched the query string and closed the connection
+  (444) when the TYPO3 form editor opened a form stored in an extension
+  (`formPersistenceIdentifier=EXT:my_extension/Resources/Private/Forms/…`). Behind Cloudflare this shows as error 520.
+  The rule now checks the path only
+- `bot-filter.nginx`: the empty User-Agent rule also closed requests the server sends to its own site (444). PDF
+  libraries such as mPDF fetch images over HTTP without a User-Agent, so generated PDFs came out without images.
+  Requests from `127.0.0.1` and `::1` are no longer blocked by the bot policy. Open `bin/bot-policy` and apply once
+  to regenerate the snippet
+
 ## [1.7.0] — 2026-11-18
 
 ### Added
@@ -409,6 +435,7 @@ in a single script run.
 - Colorized "INSTALLATION COMPLETE" summary with all credentials and numbered next steps
 - ShellCheck CI workflow (GitHub Actions)
 
+[1.8.0]: https://github.com/oliverthiele/server-install/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/oliverthiele/server-install/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/oliverthiele/server-install/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/oliverthiele/server-install/compare/v1.4.2...v1.5.0

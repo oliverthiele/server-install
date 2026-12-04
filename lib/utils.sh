@@ -309,3 +309,95 @@ confirmInstallation() {
     ;;
   esac
 }
+# Turn a comma- and/or whitespace-separated list into a single-space-separated one.
+# Usage: normalizeList " a, b,,c  d " → "a b c d"
+normalizeList() {
+  echo "$1" | tr ',\t' '  ' | tr -s ' ' | sed -e 's/^ //' -e 's/ $//'
+}
+
+# A TYPO3 frontend login path as accepted by the installer: starts with "/", only
+# characters that are safe unquoted in an nginx location regex and in a fail2ban
+# failregex. "%" is excluded because fail2ban treats it as interpolation.
+# A bare "/" is rejected: as a prefix it would rate-limit the whole site.
+isValidLoginPath() {
+  [[ "$1" =~ ^/[A-Za-z0-9._~-][A-Za-z0-9._~/-]*$ ]]
+}
+
+# Escape a value for use as a literal inside a PCRE (nginx) or Python (fail2ban) regex.
+escapeRegex() {
+  # shellcheck disable=SC2016
+  printf '%s' "$1" | sed -e 's/[][\.*^$?+(){}|]/\\&/g'
+}
+
+# Build the regex alternation "a|b|c" from a space-separated list of login paths,
+# each path escaped as a literal.
+loginPathsRegexAlternation() {
+  local path alternation=''
+  for path in $1; do
+    alternation="${alternation:+${alternation}|}$(escapeRegex "${path}")"
+  done
+  echo "${alternation}"
+}
+
+_isValidIpv4Address() {
+  local address="$1" octet
+  [[ "${address}" =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]] || return 1
+  local IFS='.'
+  for octet in ${address}; do
+    (( 10#${octet} <= 255 )) || return 1
+  done
+  return 0
+}
+
+_isValidIpv6Address() {
+  local address="$1" group groupCount=0
+  [[ "${address}" =~ ^[0-9a-fA-F:]+$ ]] || return 1
+  [[ "${address}" == *:::* ]] && return 1
+  # A single leading or trailing colon is invalid; "::" is allowed at either end
+  [[ "${address}" == :* && "${address}" != ::* ]] && return 1
+  [[ "${address}" == *: && "${address}" != *:: ]] && return 1
+  local IFS=':'
+  for group in ${address}; do
+    [[ -z "${group}" ]] && continue
+    (( ${#group} <= 4 )) || return 1
+    groupCount=$((groupCount + 1))
+  done
+  if [[ "${address}" == *::* ]]; then
+    # At most one "::", which stands for at least one zero group
+    local withoutCompression="${address/::/}"
+    [[ "${withoutCompression}" == *::* ]] && return 1
+    (( groupCount <= 7 ))
+  else
+    (( groupCount == 8 ))
+  fi
+}
+
+# Validate one fail2ban ignoreip entry: an IPv4 or IPv6 address, optionally with a
+# CIDR prefix (/0–32 or /0–128). Hostnames are rejected on purpose — only static
+# addresses belong in ignoreip.
+# Returns 0 = valid, 1 = invalid, 2 = valid but a broad range (IPv4 < /24, IPv6 < /64).
+validateIgnoreIpEntry() {
+  local entry="$1" address prefix=''
+  address="${entry%%/*}"
+  if [[ "${entry}" == */* ]]; then
+    prefix="${entry#*/}"
+    [[ "${prefix}" =~ ^[0-9]{1,3}$ ]] || return 1
+    prefix=$((10#${prefix}))
+  fi
+
+  if _isValidIpv4Address "${address}"; then
+    [[ -z "${prefix}" ]] && return 0
+    (( prefix <= 32 )) || return 1
+    (( prefix < 24 )) && return 2
+    return 0
+  fi
+
+  if _isValidIpv6Address "${address}"; then
+    [[ -z "${prefix}" ]] && return 0
+    (( prefix <= 128 )) || return 1
+    (( prefix < 64 )) && return 2
+    return 0
+  fi
+
+  return 1
+}

@@ -304,6 +304,20 @@ EOF
 
   cat >> "${temporaryFile}" <<'EOF'
 
+# Loopback: the server requesting its own site — PDF libraries such as mPDF
+# load images over HTTP and send no User-Agent, which the empty-UA rule above
+# would block (444, the PDF is then rendered without images). A crawler never
+# connects from loopback. Caveat: behind a local reverse proxy without the
+# realip module every request arrives from loopback and bypasses this filter.
+if ($remote_addr = "127.0.0.1") {
+    set $bot_block_full 0;
+    set $bot_block_search 0;
+}
+if ($remote_addr = "::1") {
+    set $bot_block_full 0;
+    set $bot_block_search 0;
+}
+
 # Final decision — flags are combined via string concatenation because
 # nested "if" directives are unreliable in nginx. The combined value is
 # precomputed into its own variable first: comparing "$a$b" directly in an
