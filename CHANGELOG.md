@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] — 2026-12-04
+
 ### Changed
 
 - Frontend login: the installer asks for any number of login paths (one per site language, separated by spaces or
@@ -433,6 +435,7 @@ in a single script run.
 - Colorized "INSTALLATION COMPLETE" summary with all credentials and numbered next steps
 - ShellCheck CI workflow (GitHub Actions)
 
+[1.8.0]: https://github.com/oliverthiele/server-install/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/oliverthiele/server-install/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/oliverthiele/server-install/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/oliverthiele/server-install/compare/v1.4.2...v1.5.0
